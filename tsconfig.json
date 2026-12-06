@@ -1,1 +1,1 @@
-{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","outDir":"dist","rootDir":"src","skipLibCheck":true,"strict":true,"target":"ES2024"},"include":["src"]}
+{"compilerOptions": {"module": "NodeNext", "moduleResolution": "NodeNext", "outDir": "dist", "rootDir": "src", "skipLibCheck": true, "strict": true, "target": "ES2024", "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": true}, "include": ["src"]}
