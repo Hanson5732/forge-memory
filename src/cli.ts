@@ -41,7 +41,7 @@ if (cmd === "detect") {
 } else if (cmd === "doctor") {
   const lines = doctor();
   for (const l of lines) console.log(`${l.status === "ok" ? "✓" : l.status === "not-installed" ? "·" : "✗"} ${l.name}: ${l.detail}`);
-  process.exitCode = lines.some((l) => l.status === "missing" || l.status === "oversize") ? 1 : 0;
+  process.exitCode = lines.some((l) => l.status === "missing" || l.status === "oversize" || l.status === "stale") ? 1 : 0;
 } else if (cmd === "install") {
   ensureStore();
   const shared = readFileSync(USER_MD, "utf8");

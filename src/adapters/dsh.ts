@@ -11,12 +11,14 @@
 // ~/.dsh/memory/{project}/) but their layouts diverge, so v0.1
 // wires the one surface every DSH install reads: ~/.dsh/AGENTS.md.
 // Like the other adapters, install() appends a clearly marked
-// section and never overwrites the user's own content.
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// section (see section.ts), refreshes it in place when USER.md
+// changes, and never overwrites the user's own content.
+import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { wireSection } from "../section.ts";
 
-export const SECTION = "<!-- forge-memory: shared memory below — edit ~/.forge-memory/USER.md, not this file -->";
+export { SECTION } from "../section.ts";
 export function dshHome(): string {
   return process.env.DSH_HOME ?? join(homedir(), ".dsh");
 }
@@ -25,14 +27,7 @@ export function dshAgentsMd(): string {
 }
 export function installDsh(sharedUserMd: string): { ok: boolean; detail: string } {
   mkdirSync(dshHome(), { recursive: true });
-  const target = dshAgentsMd();
   const suffix = " (DSH loads ~/.dsh/AGENTS.md as global instructions every session; no memory plugin needed)";
-  if (!existsSync(target)) {
-    writeFileSync(target, `${SECTION}\n\n${sharedUserMd}\n`, "utf8");
-    return { ok: true, detail: `created ${target}${suffix}` };
-  }
-  const existing = readFileSync(target, "utf8");
-  if (existing.includes(SECTION)) return { ok: true, detail: `${target} already wired${suffix}` };
-  writeFileSync(target, `${existing.trimEnd()}\n\n${SECTION}\n\n${sharedUserMd}\n`, "utf8");
-  return { ok: true, detail: `appended forge-memory section to ${target} (your content kept)${suffix}` };
+  const r = wireSection(dshAgentsMd(), sharedUserMd);
+  return { ok: r.ok, detail: `${r.detail}${suffix}` };
 }

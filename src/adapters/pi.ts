@@ -12,12 +12,14 @@
 // pi-hermes-memory extension installed — installPi() says so in its
 // detail string instead of pretending vanilla Pi will read it.
 // Like the other adapters, install() never overwrites existing content:
-// it appends a clearly marked section, or reports already wired.
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// it appends a clearly marked section (see section.ts), refreshes it
+// in place when USER.md changes, or reports already wired.
+import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { wireSection } from "../section.ts";
 
-export const SECTION = "<!-- forge-memory: shared memory below — edit ~/.forge-memory/USER.md, not this file -->";
+export { SECTION } from "../section.ts";
 export function piHome(): string {
   return join(homedir(), ".pi");
 }
@@ -28,16 +30,8 @@ export function piUserMd(): string {
   return join(piMemoryDir(), "USER.md");
 }
 export function installPi(sharedUserMd: string): { ok: boolean; detail: string } {
-  const dir = piMemoryDir();
-  mkdirSync(dir, { recursive: true });
-  const target = piUserMd();
+  mkdirSync(piMemoryDir(), { recursive: true });
   const suffix = " (read by the pi-hermes-memory extension — install it in Pi for this to take effect)";
-  if (!existsSync(target)) {
-    writeFileSync(target, `${SECTION}\n\n${sharedUserMd}\n`, "utf8");
-    return { ok: true, detail: `created ${target}${suffix}` };
-  }
-  const existing = readFileSync(target, "utf8");
-  if (existing.includes(SECTION)) return { ok: true, detail: `${target} already wired${suffix}` };
-  writeFileSync(target, `${existing.trimEnd()}\n\n${SECTION}\n\n${sharedUserMd}\n`, "utf8");
-  return { ok: true, detail: `appended forge-memory section to ${target} (your content kept)${suffix}` };
+  const r = wireSection(piUserMd(), sharedUserMd);
+  return { ok: r.ok, detail: `${r.detail}${suffix}` };
 }
