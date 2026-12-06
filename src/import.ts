@@ -12,6 +12,14 @@
 //   pi:          ~/.pi/agent/pi-hermes-memory/USER.md + MEMORY.md
 //   dsh:         ~/.dsh/AGENTS.md, ~/.dsh/memory/**/*.md (plugins)
 //
+// Routing (v0.1.1): each harness's top-level instructions file
+// (CLAUDE.md / AGENTS.md / Pi USER.md / DSH AGENTS.md) is global
+// scope and imports into ~/.forge-memory/USER.md, so a following
+// `install --all` wires those facts into every harness's startup
+// context. Project memory files stay project-scoped. USER.md's
+// 5,000-char cap is enforced on global imports: overflow entries
+// are counted as skipped-cap in the report, never dropped quietly.
+//
 // Safety rules, same discipline as `memory add`:
 //   - The forge-memory section install appended is cut off first, so
 //     importing a wired file never re-imports our own snapshot.
@@ -29,12 +37,26 @@ import { SECTION as CODEX_SECTION, codexHome } from "./adapters/codex.ts";
 import { SECTION as PI_SECTION, piMemoryDir } from "./adapters/pi.ts";
 import { SECTION as DSH_SECTION, dshAgentsMd, dshHome } from "./adapters/dsh.ts";
 import { scanSecrets } from "./secrets.ts";
-import { addMemory, STORE_DIR, USER_MD } from "./store.ts";
+import {
+  addMemory,
+  addUserMemory,
+  countCjk,
+  currentUserMdSize,
+  MAX_CORE_CHARS,
+  STORE_DIR,
+  USER_MD,
+  userEntryCost,
+} from "./store.ts";
 
 export interface ImportSource {
   harness: string;
   file: string;
   project: string;
+  // v0.1.1 routing: "global" sources (each harness's top-level
+  // instructions file) import into USER.md so `install` wires them
+  // into every harness's startup context; "project" sources stay in
+  // projects/<project>/MEMORY.md.
+  scope: "global" | "project";
 }
 
 export interface ImportReport {
@@ -43,6 +65,9 @@ export interface ImportReport {
   found: number;
   imported: number;
   duplicates: number;
+  // Global entries refused because USER.md would exceed its
+  // 5,000-char cap. Reported, never silently dropped.
+  skippedCap: number;
   blocked: number;
   blockedPatterns: string[];
 }
@@ -61,12 +86,12 @@ export function sourcesFor(name: string): ImportSource[] | null {
   if (name === "claude-code") {
     const out: ImportSource[] = [];
     const main = join(claudeHome(), "CLAUDE.md");
-    if (existsSync(main)) out.push({ harness: name, file: main, project: "claude-code" });
+    if (existsSync(main)) out.push({ harness: name, file: main, project: "claude-code", scope: "global" });
     const projectsDir = join(claudeHome(), "projects");
     if (existsSync(projectsDir)) {
       for (const proj of readdirSync(projectsDir).sort()) {
         for (const file of mdFiles(join(projectsDir, proj, "memory"))) {
-          out.push({ harness: name, file, project: proj });
+          out.push({ harness: name, file, project: proj, scope: "project" });
         }
       }
     }
@@ -75,9 +100,9 @@ export function sourcesFor(name: string): ImportSource[] | null {
   if (name === "codex") {
     const out: ImportSource[] = [];
     const main = join(codexHome(), "AGENTS.md");
-    if (existsSync(main)) out.push({ harness: name, file: main, project: "codex" });
+    if (existsSync(main)) out.push({ harness: name, file: main, project: "codex", scope: "global" });
     for (const file of mdFiles(join(codexHome(), "memories"))) {
-      out.push({ harness: name, file, project: "codex" });
+      out.push({ harness: name, file, project: "codex", scope: "project" });
     }
     return out;
   }
@@ -85,7 +110,9 @@ export function sourcesFor(name: string): ImportSource[] | null {
     const out: ImportSource[] = [];
     for (const f of ["USER.md", "MEMORY.md"]) {
       const file = join(piMemoryDir(), f);
-      if (existsSync(file)) out.push({ harness: name, file, project: "pi" });
+      if (existsSync(file)) {
+        out.push({ harness: name, file, project: "pi", scope: f === "USER.md" ? "global" : "project" });
+      }
     }
     return out;
   }
@@ -94,15 +121,15 @@ export function sourcesFor(name: string): ImportSource[] | null {
     // Primary surface: ~/.dsh/AGENTS.md, the global instructions
     // file every DSH install loads (DSH has no native memory file).
     const main = dshAgentsMd();
-    if (existsSync(main)) out.push({ harness: name, file: main, project: "dsh" });
+    if (existsSync(main)) out.push({ harness: name, file: main, project: "dsh", scope: "global" });
     // Memory plugins keep Markdown under ~/.dsh/memory/ (flat or
     // one project level down, depending on the plugin). Import
     // whatever is there; dedupe + secret scan still apply.
     const memDir = join(dshHome(), "memory");
-    for (const file of mdFiles(memDir)) out.push({ harness: name, file, project: "dsh" });
+    for (const file of mdFiles(memDir)) out.push({ harness: name, file, project: "dsh", scope: "project" });
     if (existsSync(memDir)) {
       for (const sub of readdirSync(memDir).sort()) {
-        for (const file of mdFiles(join(memDir, sub))) out.push({ harness: name, file, project: sub });
+        for (const file of mdFiles(join(memDir, sub))) out.push({ harness: name, file, project: sub, scope: "project" });
       }
     }
     return out;
@@ -129,7 +156,11 @@ export function extractEntries(raw: string): string[] {
   let current: string[] = [];
   const flush = (): void => {
     const joined = current.join(" ").replace(/\s+/g, " ").trim();
-    if (joined.length >= 8) entries.push(joined);
+    // Eight characters is a full sentence in Chinese but a fragment
+    // in English, so CJK characters count double toward the
+    // minimum: "提交前先跑测试" (7 chars) is a real memory, "好的"
+    // (2) still is not.
+    if (joined.length + countCjk(joined) >= 8) entries.push(joined);
     current = [];
   };
   for (const line of text.split(/\r?\n/)) {
@@ -172,6 +203,9 @@ function existingEntries(): Set<string> {
 
 export function importSources(sources: ImportSource[], dryRun: boolean): ImportReport[] {
   const seen = existingEntries();
+  // Running USER.md size so global imports respect the cap in
+  // order, in dry runs too (a preview must predict the real run).
+  let userMdSize = currentUserMdSize();
   const reports: ImportReport[] = [];
   for (const src of sources) {
     const entries = extractEntries(readFileSync(src.file, "utf8"));
@@ -181,6 +215,7 @@ export function importSources(sources: ImportSource[], dryRun: boolean): ImportR
       found: entries.length,
       imported: 0,
       duplicates: 0,
+      skippedCap: 0,
       blocked: 0,
       blockedPatterns: [],
     };
@@ -193,6 +228,27 @@ export function importSources(sources: ImportSource[], dryRun: boolean): ImportR
       }
       const key = normalize(entry);
       if (seen.has(key)) { report.duplicates += 1; continue; }
+      if (src.scope === "global") {
+        // Global facts go to USER.md (capped). A cap refusal is
+        // counted and reported, and the entry is NOT marked seen:
+        // after the user trims USER.md, a re-run can import it.
+        if (userMdSize + userEntryCost(entry) > MAX_CORE_CHARS) {
+          report.skippedCap += 1;
+          continue;
+        }
+        if (!dryRun) {
+          const r = addUserMemory(entry);
+          if (!r.ok) {
+            if (r.reason === "cap") { report.skippedCap += 1; continue; }
+            report.blocked += 1;
+            continue;
+          }
+        }
+        userMdSize += userEntryCost(entry);
+        seen.add(key);
+        report.imported += 1;
+        continue;
+      }
       seen.add(key);
       if (!dryRun) {
         const r = addMemory(entry, src.project);
@@ -206,12 +262,13 @@ export function importSources(sources: ImportSource[], dryRun: boolean): ImportR
 }
 
 export function importFile(file: string, dryRun: boolean): ImportReport[] {
-  return importSources([{ harness: "file", file, project: "imported" }], dryRun);
+  return importSources([{ harness: "file", file, project: "imported", scope: "project" }], dryRun);
 }
 
 export function formatReport(r: ImportReport, dryRun: boolean): string {
   const verb = dryRun ? "would import" : "imported";
   const parts = [`${r.imported} ${verb}`, `${r.duplicates} duplicate${r.duplicates === 1 ? "" : "s"} skipped`];
+  if (r.skippedCap > 0) parts.push(`${r.skippedCap} skipped (USER.md ${MAX_CORE_CHARS}-char cap)`);
   if (r.blocked > 0) parts.push(`${r.blocked} blocked (secret: ${r.blockedPatterns.join(", ")})`);
   const label = r.harness === "file" ? basename(r.file) : r.harness;
   return `${label} (${r.file}): ${r.found} found — ${parts.join(", ")}`;

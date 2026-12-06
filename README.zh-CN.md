@@ -8,13 +8,13 @@ node src/cli.ts install --all
 node src/cli.ts doctor
 ```
 
-在 Claude Code 里写下一条记忆，打开 Codex 它还记得 —— 不用再手动搬 `CLAUDE.md` / `AGENTS.md`。
+全局记忆写进任何一个 harness，跑一次 `import` + `install`，其他 harness 下次启动都记得 —— 不用再手动搬 `CLAUDE.md` / `AGENTS.md`。
 
 ## 为什么不是又一个记忆插件
 
 - **零重依赖：** 只有 Markdown + SQLite（FTS 全文检索）。不用 Milvus、不用下载 558 MB 模型、不用 Docker、不用 API Key，离线也能用。
 - **一条命令：** 自动检测已装的 Claude Code / Codex / Pi / DSH，装好同一套共享记忆，把已有的记忆文件去重导入共享库，`doctor` 自检接线。OpenCode、Cursor 适配器还在计划中，没做。
-- **中文优先：** 中文 README 和演示先行，DSH 作一等适配器。
+- **中文优先：** 中文 README 和演示先行，DSH 作一等适配器；中文全文搜索按子串命中（`memory search 中文回复` 能找到「默认用中文回复」）。
 
 竞品已经有跨 harness 记忆（memsearch、harnmem 等），但要么重、要么每个平台单独装、要么只做某一个 harness。forge-memory 赢在安装体验。
 
@@ -26,8 +26,8 @@ node src/cli.ts doctor
 
 ## 90 秒演示（要录的）
 
-全新机器 → `npx forge-memory install --all` → 在 Claude Code 写一条事实 → 打开 Codex，它记得 → `forge-memory doctor` 全绿。
+全新机器 → 克隆仓库 → `node src/cli.ts import` 先预览 → `import --all` → `install --all` → 打开 Codex，它记得刚才 Claude Code 里的全局事实 → `doctor` 全绿。（npm 包还在计划中，发布前从源码跑，不用 npx。）
 
 ## 状态
 
-v0.1 骨架（Day 7）：CLI + `detect` + `doctor` + `status` + `import` + `uninstall` + 密钥扫描 + SQLite FTS 存储 + Claude Code、Codex、Pi 与 DSH 适配器（`install` / `uninstall` / `import` 都支持 `--all` 或 `--harness <name>`，26 个测试通过）。`import` 把已有的 `CLAUDE.md` / `AGENTS.md` / Claude 项目自动记忆 / DSH 插件记忆迁进共享记忆库：默认先预览（什么都不建），重复条目自动跳过、重复跑是空操作，像密钥的条目按模式名拦截（不打印密钥本身），`install` 追加的段落不会被重复导入。`uninstall` 只删标记过的 forge-memory 段落，保留你自己的内容，不动 `~/.forge-memory` 本身。Pi 没有原生记忆文件，适配器写到 pi-hermes-memory 插件的 `USER.md`，需装该插件才生效。DSH 同样没有原生记忆文件，适配器接的是它每会话都加载的全局指令文件 `~/.dsh/AGENTS.md`，不用装任何记忆插件。改了 USER.md 后重新跑 `install` 会原地刷新标记段落（标记前你自己的内容逐字保留），`doctor` 会把过期的段落报为 out of date 并提示重跑 install。尚未发布到 npm。
+v0.1.1：CLI + `detect` + `doctor` + `status` + `import` + `uninstall` + 密钥扫描 + SQLite FTS 存储 + Claude Code、Codex、Pi 与 DSH 适配器（`install` / `uninstall` / `import` 都支持 `--all` 或 `--harness <name>`，32 个测试通过）。v0.1.1 修了两个诚实性缺口：各 harness 顶层指令文件（`CLAUDE.md` / `AGENTS.md` 等）导入时进全局 `USER.md`，`install` 后其他 harness 启动即记得（项目级记忆仍进项目 `MEMORY.md`；`USER.md` 超过 5000 字符上限的条目会被跳过并在报告里明说）；中文搜索改用 CJK 单字分词，子串查询能命中，旧索引会从 Markdown 自动重建。`import` 把已有的 `CLAUDE.md` / `AGENTS.md` / Claude 项目自动记忆 / DSH 插件记忆迁进共享记忆库：默认先预览（什么都不建），重复条目自动跳过、重复跑是空操作，像密钥的条目按模式名拦截（不打印密钥本身），`install` 追加的段落不会被重复导入。`uninstall` 只删标记过的 forge-memory 段落，保留你自己的内容，不动 `~/.forge-memory` 本身。Pi 没有原生记忆文件，适配器写到 pi-hermes-memory 插件的 `USER.md`，需装该插件才生效。DSH 同样没有原生记忆文件，适配器接的是它的全局指令文件 `~/.dsh/AGENTS.md`，不用装任何记忆插件；装完后建议开一个新 DSH 会话，确认它读到了共享事实。改了 USER.md 后重新跑 `install` 会原地刷新标记段落（标记前你自己的内容逐字保留），`doctor` 会把过期的段落报为 out of date 并提示重跑 install。尚未发布到 npm。

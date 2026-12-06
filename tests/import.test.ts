@@ -70,7 +70,9 @@ test("import blocks secrets and stores nothing of them", () => {
   assert.match(r.out, /1 imported/);
   assert.match(r.out, /1 blocked \(secret: openai-key\)/);
   assert.doesNotMatch(r.out, /sk-1234567890/);
-  const stored = readFileSync(join(home, ".forge-memory", "projects", "codex", "MEMORY.md"), "utf8");
+  // ~/.codex/AGENTS.md is global scope (v0.1.1 routing), so the
+  // surviving entry lands in USER.md, not projects/codex/MEMORY.md.
+  const stored = readFileSync(join(home, ".forge-memory", "USER.md"), "utf8");
   assert.match(stored, /Use pnpm/);
   assert.doesNotMatch(stored, /sk-1234567890/);
 });
