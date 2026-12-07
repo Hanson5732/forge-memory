@@ -14,13 +14,13 @@
 // section (see section.ts), refreshes it in place when USER.md
 // changes, and never overwrites the user's own content.
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { homeDir } from "../home.ts";
 import { wireSection } from "../section.ts";
 
 export { SECTION } from "../section.ts";
 export function dshHome(): string {
-  return process.env.DSH_HOME ?? join(homedir(), ".dsh");
+  return process.env.DSH_HOME ?? join(homeDir(), ".dsh");
 }
 export function dshAgentsMd(): string {
   return join(dshHome(), "AGENTS.md");

@@ -13,12 +13,13 @@ import { coreSize, ensureStore, MAX_CORE_CHARS, STORE_DIR, USER_MD } from "./sto
 
 export interface DoctorLine {
   name: string;
-  status: "ok" | "missing" | "not-installed" | "oversize" | "stale";
+  status: "ok" | "missing" | "not-installed" | "oversize" | "stale" | "unsupported";
   detail: string;
 }
 
-// Harnesses with a real adapter wire the marked section; the
-// OpenCode / Cursor / Gemini stubs keep the plain existence check.
+// Harnesses with a real adapter wire the marked section;
+// OpenCode / Cursor / Gemini have no adapter yet and report as
+// "unsupported" instead of failing the health check.
 const WIRED = new Set(["claude-code", "codex", "pi", "dsh"]);
 
 export function doctor(): DoctorLine[] {
@@ -34,6 +35,12 @@ export function doctor(): DoctorLine[] {
   for (const h of detect()) {
     if (!h.installed) {
       lines.push({ name: h.name, status: "not-installed", detail: "not found (no CLI, no home dir)" });
+      continue;
+    }
+    // No adapter yet: we cannot wire it, so it must not fail the
+    // health check forever. Report it plainly as unsupported.
+    if (!WIRED.has(h.name)) {
+      lines.push({ name: h.name, status: "unsupported", detail: `detected (via ${h.via}) — no adapter yet (planned), not wired` });
       continue;
     }
     // Doctor checks the file install wires. Exceptions to the plain

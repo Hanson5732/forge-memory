@@ -13,12 +13,12 @@
 // format marker is absent (pre-v0.1.1 stores), ensureStore rebuilds
 // the index from USER.md + projects/*/MEMORY.md in place.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { homeDir } from "./home.ts";
 import { scanSecrets } from "./secrets.ts";
 
-export const STORE_DIR = join(homedir(), ".forge-memory");
+export const STORE_DIR = join(homeDir(), ".forge-memory");
 export const USER_MD = join(STORE_DIR, "USER.md");
 export const MAX_CORE_CHARS = 5000;
 
@@ -128,7 +128,13 @@ export function ensureStore(): void {
 
 export function openDb(): DatabaseSync {
   mkdirSync(STORE_DIR, { recursive: true });
-  return new DatabaseSync(join(STORE_DIR, "index.db"));
+  const db = new DatabaseSync(join(STORE_DIR, "index.db"));
+  // Two harness sessions can invoke the CLI at once; wait briefly
+  // for a concurrent writer instead of failing with SQLITE_BUSY
+  // ("database is locked"). PRAGMA works on every Node >= 22.13,
+  // unlike the DatabaseSync `timeout` option (22.16+).
+  db.exec("PRAGMA busy_timeout = 5000");
+  return db;
 }
 
 export function projectDir(project: string): string {

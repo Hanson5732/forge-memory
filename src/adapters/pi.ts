@@ -15,13 +15,13 @@
 // it appends a clearly marked section (see section.ts), refreshes it
 // in place when USER.md changes, or reports already wired.
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { homeDir } from "../home.ts";
 import { wireSection } from "../section.ts";
 
 export { SECTION } from "../section.ts";
 export function piHome(): string {
-  return join(homedir(), ".pi");
+  return join(homeDir(), ".pi");
 }
 export function piMemoryDir(): string {
   return join(piHome(), "agent", "pi-hermes-memory");

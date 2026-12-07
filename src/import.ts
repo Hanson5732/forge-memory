@@ -30,12 +30,12 @@
 //     re-running import is a no-op.
 //   - Dry run (no flag) creates nothing — not even ~/.forge-memory.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { SECTION as CLAUDE_SECTION, claudeHome } from "./adapters/claude-code.ts";
 import { SECTION as CODEX_SECTION, codexHome } from "./adapters/codex.ts";
 import { SECTION as PI_SECTION, piMemoryDir } from "./adapters/pi.ts";
 import { SECTION as DSH_SECTION, dshAgentsMd, dshHome } from "./adapters/dsh.ts";
+import { homeDir } from "./home.ts";
 import { scanSecrets } from "./secrets.ts";
 import {
   addMemory,
@@ -275,6 +275,6 @@ export function formatReport(r: ImportReport, dryRun: boolean): string {
 }
 
 export function homeLabel(file: string): string {
-  const home = homedir();
+  const home = homeDir();
   return file.startsWith(home) ? `~${file.slice(home.length)}` : file;
 }

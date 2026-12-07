@@ -31,7 +31,7 @@ export function formatStatus(s: Status): string[] {
   ];
   for (const h of s.harnesses) {
     if (h.name === "store") continue;
-    const mark = h.status === "ok" ? "✓" : h.status === "not-installed" ? "·" : "✗";
+    const mark = h.status === "ok" ? "✓" : h.status === "not-installed" || h.status === "unsupported" ? "·" : "✗";
     lines.push(`${mark} ${h.name}: ${h.detail}`);
   }
   return lines;

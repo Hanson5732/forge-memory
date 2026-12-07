@@ -3,7 +3,7 @@
 One-command shared memory for your coding agent harnesses.
 
 ```bash
-# Not on npm yet — run from source (Node >= 24, zero runtime dependencies):
+# Not on npm yet — run from source (Node >= 22.18, zero runtime dependencies):
 node src/cli.ts install --all
 node src/cli.ts doctor
 ```

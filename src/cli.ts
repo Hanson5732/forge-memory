@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // forge-memory CLI v0.1 skeleton: detect / doctor / install (dry-run by
 // default until the user confirms) / memory add + search.
-// Run with Node 24+: `node src/cli.ts doctor` — no build step, no deps.
+// Run with Node 22.18+: `node src/cli.ts doctor` — no build step, no deps.
 import { readFileSync } from "node:fs";
 import { detect } from "./detect.ts";
 import { doctor } from "./doctor.ts";
@@ -40,7 +40,7 @@ if (cmd === "detect") {
   for (const l of formatStatus(status())) console.log(l);
 } else if (cmd === "doctor") {
   const lines = doctor();
-  for (const l of lines) console.log(`${l.status === "ok" ? "✓" : l.status === "not-installed" ? "·" : "✗"} ${l.name}: ${l.detail}`);
+  for (const l of lines) console.log(`${l.status === "ok" ? "✓" : l.status === "not-installed" || l.status === "unsupported" ? "·" : "✗"} ${l.name}: ${l.detail}`);
   process.exitCode = lines.some((l) => l.status === "missing" || l.status === "oversize" || l.status === "stale") ? 1 : 0;
 } else if (cmd === "install") {
   ensureStore();
@@ -73,9 +73,16 @@ if (cmd === "detect") {
   } else if (rest.includes("--all")) {
     // Only wire harnesses actually installed on this machine; creating
     // ~/.claude etc. for tools the user never installed would be noise.
+    // Harnesses without an adapter yet (OpenCode / Cursor / Gemini)
+    // are skipped, not failures: "--all" means every supported
+    // harness, and a stub being installed must not fail the run.
+    const supported = new Set(["claude-code", "codex", "pi", "dsh"]);
     const installed = detect().filter((h) => h.installed).map((h) => h.name);
     if (installed.length === 0) console.log("No supported harness detected — nothing installed.");
-    for (const name of installed) report(name);
+    for (const name of installed) {
+      if (supported.has(name)) report(name);
+      else console.log(`· ${name}: skipped — no adapter yet (planned)`);
+    }
   } else {
     console.log("Dry run: pass --all to wire every installed harness, or --harness <name> for one. Nothing changed.");
   }
@@ -100,9 +107,15 @@ if (cmd === "detect") {
       console.log("Note: ~/.forge-memory (your memory store) is kept.");
     }
   } else if (rest.includes("--all")) {
+    // Mirror install --all: adapter-less harnesses are skipped,
+    // not failures.
+    const supported = new Set(["claude-code", "codex", "pi", "dsh"]);
     const installed = detect().filter((h) => h.installed).map((h) => h.name);
     if (installed.length === 0) console.log("No supported harness detected — nothing to remove.");
-    for (const name of installed) report(name);
+    for (const name of installed) {
+      if (supported.has(name)) report(name);
+      else console.log(`· ${name}: skipped — no adapter yet (planned)`);
+    }
     if (installed.length > 0) console.log("Note: ~/.forge-memory (your memory store) is kept.");
   } else {
     console.log("Dry run: pass --all to remove the forge-memory section from every installed harness, or --harness <name> for one. Nothing changed.");

@@ -3,7 +3,7 @@
 一键为你装好的所有 Agent harness 安装同一套记忆。
 
 ```bash
-# 还没发到 npm，先从源码跑（Node >= 24，零运行时依赖）：
+# 还没发到 npm，先从源码跑（Node >= 22.18，零运行时依赖）：
 node src/cli.ts install --all
 node src/cli.ts doctor
 ```

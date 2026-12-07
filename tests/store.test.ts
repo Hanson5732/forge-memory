@@ -10,10 +10,20 @@ import { fileURLToPath } from "node:url";
 // they never touch the developer's real ~/.forge-memory or ~/.codex.
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+function isolatedEnv(home: string): NodeJS.ProcessEnv {
+  // Windows: os.homedir() reads %USERPROFILE%, not $HOME, so set
+  // both (and drop DSH_HOME) or the CLI under test would run
+  // against the developer's real home — the 2026-12-07 publish
+  // failure. src/home.ts honours $HOME too; belt and suspenders.
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
+  delete env.DSH_HOME;
+  return env;
+}
+
 function run(home: string, args: string[]): { status: number | null; out: string } {
   const r = spawnSync("node", ["src/cli.ts", ...args], {
     cwd: ROOT,
-    env: { ...process.env, HOME: home },
+    env: isolatedEnv(home),
     encoding: "utf8",
   });
   return { status: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };

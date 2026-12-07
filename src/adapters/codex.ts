@@ -4,13 +4,13 @@
 // appended without overwriting the user's file, refreshed in place
 // when USER.md changes. Mirrors claude-code.ts.
 import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { homeDir } from "../home.ts";
 import { wireSection } from "../section.ts";
 
 export { SECTION } from "../section.ts";
 export function codexHome(): string {
-  return join(homedir(), ".codex");
+  return join(homeDir(), ".codex");
 }
 export function installCodex(sharedUserMd: string): { ok: boolean; detail: string } {
   const home = codexHome();
