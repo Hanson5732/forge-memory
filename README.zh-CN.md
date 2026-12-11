@@ -25,9 +25,13 @@ npx forge-memory-cli doctor
 适配器：Claude Code、Codex、Pi、DSH 已实现；OpenCode、Cursor 计划中。
 存储：`~/.forge-memory/` —— 全局 `USER.md` + 每个项目 `MEMORY.md`，SQLite FTS 索引，核心文件 5000 字符上限，写入前扫密钥。
 
-## 90 秒演示（要录的）
+## 90 秒演示（截图版）
 
-全新机器 → 克隆仓库 → `node src/cli.ts import` 先预览 → `import --all` → `install --all` → 打开 Codex，它记得刚才 Claude Code 里的全局事实 → `doctor` 全绿。（npm 包还在计划中，发布前从源码跑，不用 npx。）
+![预览导入：密钥被拦，什么都不建](docs/demo/beat-1.svg)
+
+![一条命令接通所有 harness](docs/demo/beat-3.svg)
+
+六拍完整版（截图 + 中英文字稿）：[docs/demo.md](docs/demo.md)。截图是已发布 0.1.3 在隔离 HOME 里的真实输出（2026-12-11）。
 
 ## 状态
 

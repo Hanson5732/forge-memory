@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="456" viewBox="0 0 1180 456" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+<rect width="1180" height="456" rx="10" fill="#0d1117"/>
+<rect width="1180" height="44" rx="10" fill="#161b22"/>
+<circle cx="22" cy="22" r="6" fill="#ff5f57"/>
+<circle cx="44" cy="22" r="6" fill="#febc2e"/>
+<circle cx="66" cy="22" r="6" fill="#28c840"/>
+<text x="590" y="27" fill="#8b949e" font-size="13" text-anchor="middle">5 · Re-run install refreshes in place — forge-memory-cli@0.1.3</text>
+<text x="22" y="81" fill="#7ee787" font-size="15" xml:space="preserve">$ npx -y forge-memory-cli@0.1.3 install --all</text>
+<text x="22" y="104" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ claude-code: refreshed forge-memory section in ~/.claude/CLAUDE.md (your content kept)</text>
+<text x="22" y="127" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ codex: refreshed forge-memory section in ~/.codex/AGENTS.md (your content kept)</text>
+<text x="22" y="150" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ dsh: refreshed forge-memory section in ~/.dsh/AGENTS.md (your content kept) (wired into</text>
+<text x="22" y="173" fill="#c9d1d9" font-size="15" xml:space="preserve">    ~/.dsh/AGENTS.md, DSH's global instructions file; DSH loads it every session — verified on-machine</text>
+<text x="22" y="196" fill="#c9d1d9" font-size="15" xml:space="preserve">    with the canary test (DSH 0.2.0-rc.2) — no memory plugin needed)</text>
+<text x="22" y="219" fill="#c9d1d9" font-size="15" xml:space="preserve"> </text>
+<text x="22" y="242" fill="#7ee787" font-size="15" xml:space="preserve">$ npx -y forge-memory-cli@0.1.3 doctor</text>
+<text x="22" y="265" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ store: ~/.forge-memory USER.md 152/5000 chars</text>
+<text x="22" y="288" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ claude-code: ~/.claude/CLAUDE.md present</text>
+<text x="22" y="311" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ codex: ~/.codex/AGENTS.md present</text>
+<text x="22" y="334" fill="#8b949e" font-size="15" xml:space="preserve">· pi: not found (no CLI, no home dir)</text>
+<text x="22" y="357" fill="#a5d6a7" font-size="15" xml:space="preserve">✓ dsh: ~/.dsh/AGENTS.md present</text>
+<text x="22" y="380" fill="#8b949e" font-size="15" xml:space="preserve">· opencode: not found (no CLI, no home dir)</text>
+<text x="22" y="403" fill="#8b949e" font-size="15" xml:space="preserve">· cursor: not found (no CLI, no home dir)</text>
+<text x="22" y="426" fill="#8b949e" font-size="15" xml:space="preserve">· gemini: not found (no CLI, no home dir)</text>
+</svg>
