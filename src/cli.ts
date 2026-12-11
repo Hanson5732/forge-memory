@@ -17,7 +17,7 @@ import { allSources, formatReport, importFile, importSources, sourcesFor } from 
 const [cmd, ...rest] = process.argv.slice(2);
 
 function usage(): void {
-  console.log(`forge-memory 0.1.2 — one-command shared memory for agent harnesses
+  console.log(`forge-memory 0.1.3 — one-command shared memory for agent harnesses
 Usage:
   forge-memory doctor                 check store + each harness
   forge-memory status                 show store, memory count + wiring
