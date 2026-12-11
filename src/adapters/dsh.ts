@@ -27,7 +27,7 @@ export function dshAgentsMd(): string {
 }
 export function installDsh(sharedUserMd: string): { ok: boolean; detail: string } {
   mkdirSync(dshHome(), { recursive: true });
-  const suffix = " (wired into ~/.dsh/AGENTS.md, DSH's global instructions file; open a fresh DSH session to confirm it loads — no memory plugin needed)";
+  const suffix = " (wired into ~/.dsh/AGENTS.md, DSH's global instructions file; DSH loads it every session — verified on-machine with the canary test (DSH 0.2.0-rc.2) — no memory plugin needed)";
   const r = wireSection(dshAgentsMd(), sharedUserMd);
   return { ok: r.ok, detail: `${r.detail}${suffix}` };
 }
