@@ -1,38 +1,85 @@
 # forge-memory
 
-一键为你装好的所有 Agent harness 安装同一套记忆。
+给 coding agent 用的共享记忆。一条命令把 Claude Code、Codex、Pi、DSH 接到同一套记忆库，你教给一个工具的事实，其他工具也记得。
 
-```bash
-# Node >= 22.18，零运行时依赖：
+[English](README.md)
+
+## 问题
+
+每个 coding agent 都有自己的记忆文件。Claude Code 读 `CLAUDE.md`，Codex 和 DSH 读 `AGENTS.md`，Pi 要靠插件。换个工具，新工具对你一无所知：你的语言偏好、项目规矩、已经解释过两遍的事。常见的办法是手动在几个文件之间复制粘贴，然后这些副本一周内就开始不一致。
+
+## forge-memory 做什么
+
+forge-memory 在 `~/.forge-memory/` 维护一套共享记忆库：全局 `USER.md` 存关于你的事实（5000 字符硬上限，保证加载成本低），每个项目一份 `MEMORY.md`。存储是纯 Markdown，检索走 SQLite FTS 索引。没有服务器、不用注册账号，离线可用。
+
+- **一条命令接线。** `install --all` 自动检测你装了哪些 harness，把标记段追加到每个工具启动时真正会读的文件里。标记上方你自己的原文逐字保留。记忆改了之后重跑 install 原地刷新；`doctor` 会告诉你哪段过期了。
+- **导入已有的记忆。** `import` 默认先预览，什么都不建。它收集你现有 `CLAUDE.md` / `AGENTS.md` 和各 harness 记忆文件里的条目，重复的自动跳过（重复跑是空操作），像密钥的条目按模式名拦截，只报模式名、不打印密钥本身。源文件永不修改。
+- **中文搜索能用。** 全文检索对中文按单字分词，`memory search 中文回复` 能找到「默认用中文回复」。多数 FTS 配置对无空格中文是静默失效的，这个是专门为中文做并测过的。
+- **干净卸载。** `uninstall` 只删标记段。你的文件回到只有你自己的内容，记忆库本身保留。
+- **DSH 不用装插件。** DSH 没有原生记忆文件，适配器接的是 `~/.dsh/AGENTS.md`，DSH 每个会话启动都会加载。已用暗号法在真机实测通过（DSH 0.2.0-rc.2）。
+
+## 和竞品比
+
+跨 harness 记忆不是空白市场，区别在你要装什么、维护什么：
+
+- **memsearch** 能做跨 harness 语义搜索，但首次运行要下载约 558 MB 的 embedding 模型，还要配 Python 和 Milvus，每个平台单独装。
+- **pi-hermes-memory** 成熟、测试充分，但只服务 Pi 一个工具。
+- **harnmem** 是跨 harness 的共享 Markdown 库，但每个 harness 要手动接线。
+- **单向迁移工具**（包括 Codex 自带的 import）只复制一次，之后副本照样漂移。
+
+forge-memory 的取向和 memsearch 相反：不下模型、不跑数据库服务、不用逐平台配置。一条 `npx` 命令，零运行时依赖，记忆是能直接读、能 diff 的 Markdown。代价也说清楚：检索是关键词 FTS，不是语义检索。如果你需要对海量记忆做向量召回，用 memsearch；如果你只是想让四个工具别再把你忘了，这个工具更小。
+
+## 运行要求
+
+- Node.js >= 22.18（用内置的 `node:sqlite`，不用再装别的）
+- 零运行时依赖。不用 Docker、不用 API Key，装好后不用联网
+- macOS、Linux、Windows 都可以
+- 支持的 harness：Claude Code、Codex、DSH，以及 Pi（Pi 没有原生记忆文件，适配器写到 pi-hermes-memory 插件的 `USER.md`，需要先装该插件）。OpenCode、Cursor 适配器在计划中，还没做；`--all` 会跳过它们，不会报错。
+
+## 命令
+
+安装并接通你所有的 harness：
+
+```shell
 npx forge-memory-cli install --all
 npx forge-memory-cli doctor
-# 也可以从源码跑：node src/cli.ts install --all
 ```
 
-全局记忆写进任何一个 harness，跑一次 `import` + `install`，其他 harness 下次启动都记得 —— 不用再手动搬 `CLAUDE.md` / `AGENTS.md`。
+导入你已经写好的记忆。先预览，不改任何东西：
 
-## 为什么不是又一个记忆插件
+```shell
+npx forge-memory-cli import          # 预览：显示将导入什么，密钥条目会被拦下
+npx forge-memory-cli import --all    # 真正导入；可重复跑，重复条目自动跳过
+npx forge-memory-cli install --all   # 把共享记忆推到每个 harness
+```
 
-- **零重依赖：** 只有 Markdown + SQLite（FTS 全文检索）。不用 Milvus、不用下载 558 MB 模型、不用 Docker、不用 API Key，离线也能用。
-- **一条命令：** 自动检测已装的 Claude Code / Codex / Pi / DSH，装好同一套共享记忆，把已有的记忆文件去重导入共享库，`doctor` 自检接线。OpenCode、Cursor 适配器还在计划中，没做。
-- **中文优先：** 中文 README 和演示先行，DSH 作一等适配器；中文全文搜索按子串命中（`memory search 中文回复` 能找到「默认用中文回复」）。
+日常使用：
 
-竞品已经有跨 harness 记忆（memsearch、harnmem 等），但要么重、要么每个平台单独装、要么只做某一个 harness。forge-memory 赢在安装体验。
+```shell
+npx forge-memory-cli memory search 中文回复   # 全文搜索，中文子串能命中
+npx forge-memory-cli status                   # 记忆库大小、哪些 harness 已接线
+npx forge-memory-cli doctor                   # 检查过期接线；重跑 install 刷新
+npx forge-memory-cli uninstall --all          # 删标记段，保留你的原文和记忆库
+```
 
-## v0.1 范围
+每个命令都支持 `--harness <name>` 只处理单个 harness。npm 包名是 `forge-memory-cli`，装好的命令叫 `forge-memory`。也可以从源码跑：
 
-命令：`install` / `uninstall` / `doctor` / `import` / `status`，`memory add/search`。
-适配器：Claude Code、Codex、Pi、DSH 已实现；OpenCode、Cursor 计划中。
-存储：`~/.forge-memory/` —— 全局 `USER.md` + 每个项目 `MEMORY.md`，SQLite FTS 索引，核心文件 5000 字符上限，写入前扫密钥。
+```shell
+git clone https://github.com/Hanson5732/forge-memory
+cd forge-memory
+node src/cli.ts install --all
+```
 
-## 90 秒演示（截图版）
+## 演示
 
 ![预览导入：密钥被拦，什么都不建](docs/demo/beat-1.svg)
 
 ![一条命令接通所有 harness](docs/demo/beat-3.svg)
 
-六拍完整版（截图 + 中英文字稿）：[docs/demo.md](docs/demo.md)。截图是已发布 0.1.3 在隔离 HOME 里的真实输出（2026-12-11）。
+六拍完整版（截图 + 中英文字稿）：[docs/demo.md](docs/demo.md)。截图是已发布包在隔离 HOME 里的真实输出。
 
-## 状态
+## 说明
 
-v0.1.3：CLI + `detect` + `doctor` + `status` + `import` + `uninstall` + 密钥扫描 + SQLite FTS 存储 + Claude Code、Codex、Pi 与 DSH 适配器（`install` / `uninstall` / `import` 都支持 `--all` 或 `--harness <name>`，36 个测试通过）。v0.1.2 修了 Windows home 隔离（统一 homeDir() 优先认 $HOME，测试同时设 HOME 和 USERPROFILE，SQLite 加 busy_timeout，--all/doctor 跳过还没适配器的 harness 不再误报失败，Node 下限降到 >=22.18；npm 首发版 0.1.1 发的是修复前构建，已被本版取代）。v0.1.1 修了两个诚实性缺口：各 harness 顶层指令文件（`CLAUDE.md` / `AGENTS.md` 等）导入时进全局 `USER.md`，`install` 后其他 harness 启动即记得（项目级记忆仍进项目 `MEMORY.md`；`USER.md` 超过 5000 字符上限的条目会被跳过并在报告里明说）；中文搜索改用 CJK 单字分词，子串查询能命中，旧索引会从 Markdown 自动重建。`import` 把已有的 `CLAUDE.md` / `AGENTS.md` / Claude 项目自动记忆 / DSH 插件记忆迁进共享记忆库：默认先预览（什么都不建），重复条目自动跳过、重复跑是空操作，像密钥的条目按模式名拦截（不打印密钥本身），`install` 追加的段落不会被重复导入。`uninstall` 只删标记过的 forge-memory 段落，保留你自己的内容，不动 `~/.forge-memory` 本身。Pi 没有原生记忆文件，适配器写到 pi-hermes-memory 插件的 `USER.md`，需装该插件才生效。DSH 同样没有原生记忆文件，适配器接的是它的全局指令文件 `~/.dsh/AGENTS.md`，不用装任何记忆插件；DSH 每个会话启动时都会加载它，新会话自动读到共享事实（已用暗号法在本机实测通过，DSH 0.2.0-rc.2，2026-12-11）。改了 USER.md 后重新跑 `install` 会原地刷新标记段落（标记前你自己的内容逐字保留），`doctor` 会把过期的段落报为 out of date 并提示重跑 install。v0.1.3 是元数据版（补 repository/homepage/keywords），带上本机实测通过的 DSH 强版措辞，行为与 0.1.2 一致。已发布到 npm：包名 `forge-memory-cli`，命令仍是 `forge-memory`。
+- 刷新是手动的：改了 `USER.md`，重跑 `install`。没有文件监听，也没有自动同步。
+- 密钥扫描是正则匹配，能拦住已知形态的密钥进记忆库；它是防呆，不是安全边界。
+- MIT 开源。
